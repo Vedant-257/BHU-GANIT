@@ -35,23 +35,19 @@ def inject_css():
     h2 { font-weight: 700 !important; color: #1a1a1a !important; }
     h3 { font-weight: 600 !important; color: #1a1a1a !important; }
 
-    /* ---------- Safely hide Streamlit default UI ---------- */
-    #MainMenu { visibility: hidden; } /* Hides the three dots menu */
-    footer { visibility: hidden; } /* Hides "Made with Streamlit" footer */
-    .stDeployButton { display: none !important; } /* Hides Deploy button */
-    
-    /* Hide the GitHub/Fork buttons but keep the header for mobile menu */
+    #MainMenu { visibility: hidden; }
+    footer { visibility: hidden; }
+    .stDeployButton { display: none !important; }
     [data-testid="stToolbar"] { display: none !important; } 
     
     header[data-testid="stHeader"] {
         background: transparent !important;
         box-shadow: none !important;
-        z-index: 999999 !important; /* Ensures mobile menu is clickable */
+        z-index: 999999 !important;
     }
 
     .block-container { padding-top: 1.5rem !important; padding-bottom: 2rem !important; max-width: 1280px; }
 
-    /* ---------- Sidebar ---------- */
     section[data-testid="stSidebar"] {
         background: linear-gradient(180deg, #f7f4ed 0%, #f0ede6 100%);
         border-right: 1px solid #e0dbd1;
@@ -70,7 +66,6 @@ def inject_css():
         font-weight: 600;
     }
 
-    /* ---------- Buttons ---------- */
     .stButton > button, .stFormSubmitButton > button {
         background: linear-gradient(135deg, #1e6f5c 0%, #17806a 100%) !important;
         color: #ffffff !important;
@@ -88,7 +83,6 @@ def inject_css():
         box-shadow: 0 4px 14px rgba(30,111,92,0.35);
     }
 
-    /* ---------- Inputs ---------- */
     .stTextInput input, .stNumberInput input {
         border-radius: 10px !important;
         border: 1px solid #d6d1c7 !important;
@@ -107,7 +101,6 @@ def inject_css():
         min-height: 44px;
     }
 
-    /* ---------- Metrics ---------- */
     div[data-testid="stMetric"] {
         background-color: #ffffff;
         border: 1px solid #ece6db;
@@ -128,17 +121,16 @@ def inject_css():
         font-size: 22px !important;
     }
 
-    /* ---------- Containers & Headers ---------- */
     div[data-testid="stVerticalBlockBorderWrapper"] {
         background-color: #ffffff;
         border-radius: 16px !important;
         border: 1px solid #ece6db !important;
         box-shadow: 0 2px 8px rgba(0,0,0,0.04);
     }
+
     .page-title { font-size: 34px; font-weight: 800; color: #1e6f5c; letter-spacing: -0.025em; margin-bottom: 4px; }
     .page-subtitle { font-size: 15px; color: #6b6b6b; margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid #ece6db; }
 
-    /* ---------- Hero Section ---------- */
     .hero-bg {
         position: relative;
         background-image:
@@ -171,18 +163,28 @@ def inject_css():
     .get-started-box h3 { color: #ffffff !important; font-size: 22px !important; font-weight: 700 !important; margin: 0 0 6px 0 !important; }
     .get-started-box p { color: rgba(255,255,255,0.78); font-size: 14px; margin: 0; }
 
-    /* ---------- Module Cards ---------- */
-    .mod-card { position: relative; border-radius: 16px; overflow: hidden; background-size: cover; background-position: center; min-height: 240px; padding: 26px 26px 90px 26px; color: #ffffff; margin-bottom: 12px; transition: transform 0.22s ease, box-shadow 0.22s ease; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+    .mod-card {
+        position: relative; border-radius: 16px; overflow: hidden; background-size: cover; background-position: center;
+        min-height: 240px; padding: 26px 26px 90px 26px; color: #ffffff; margin-bottom: 12px;
+        transition: transform 0.22s ease, box-shadow 0.22s ease; box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    }
     .mod-card:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(0,0,0,0.16); }
-    .mod-card::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,25,18,0.35) 0%, rgba(8,25,18,0.72) 55%, rgba(8,25,18,0.94) 100%); z-index: 0; }
+    .mod-card::before {
+        content: ''; position: absolute; inset: 0;
+        background: linear-gradient(180deg, rgba(8,25,18,0.35) 0%, rgba(8,25,18,0.72) 55%, rgba(8,25,18,0.94) 100%);
+        z-index: 0;
+    }
     .mod-card > * { position: relative; z-index: 1; }
     .mod-card .mod-icon { font-size: 28px; margin-bottom: 8px; display: block; }
     .mod-card .mod-title { font-size: 21px; font-weight: 700; margin-bottom: 6px; color: #ffffff; letter-spacing: -0.01em; }
     .mod-card .mod-desc { font-size: 13.5px; color: rgba(255,255,255,0.85); line-height: 1.5; }
 
-    /* ---------- Page Links (Open button) ---------- */
     [data-testid="stPageLink"] { margin-top: -8px; }
-    [data-testid="stPageLink"] a { display: block; background: linear-gradient(135deg, #1e6f5c 0%, #17806a 100%); color: #ffffff !important; text-decoration: none !important; padding: 11px 18px; border-radius: 10px; font-weight: 600; font-size: 14px; text-align: center; box-shadow: 0 2px 8px rgba(30,111,92,0.22); transition: all 0.15s ease; }
+    [data-testid="stPageLink"] a {
+        display: block; background: linear-gradient(135deg, #1e6f5c 0%, #17806a 100%); color: #ffffff !important;
+        text-decoration: none !important; padding: 11px 18px; border-radius: 10px; font-weight: 600;
+        font-size: 14px; text-align: center; box-shadow: 0 2px 8px rgba(30,111,92,0.22); transition: all 0.15s ease;
+    }
     [data-testid="stPageLink"] a:hover { background: linear-gradient(135deg, #155346 0%, #116a55 100%); transform: translateY(-1px); }
     [data-testid="stPageLink"] a p { color: #ffffff !important; margin: 0; font-weight: 600; }
 
@@ -190,24 +192,13 @@ def inject_css():
     div[data-testid="stDataFrame"] { border-radius: 12px; overflow: hidden; border: 1px solid #ece6db; }
     hr { border-color: #ece6db !important; margin: 28px 0 !important; }
 
-    /* ---------- Mobile Responsiveness ---------- */
     @media (max-width: 768px) {
-        /* Push content down so the hamburger menu doesn't overlap */
         .block-container { padding-top: 4.5rem !important; }
         
-        /* Ensure the default hamburger menu icon is visible and brand-colored */
         [data-testid="stSidebarCollapsedControl"] {
-            display: block !important;
-            color: #1e6f5c !important;
-            top: 15px !important;
-            left: 15px !important;
-            z-index: 999999 !important;
+            display: block !important; color: #1e6f5c !important; top: 15px !important; left: 15px !important; z-index: 999999 !important;
         }
-        [data-testid="stSidebarCollapsedControl"] svg {
-            fill: #1e6f5c !important;
-            width: 32px !important;
-            height: 32px !important;
-        }
+        [data-testid="stSidebarCollapsedControl"] svg { fill: #1e6f5c !important; width: 32px !important; height: 32px !important; }
 
         .hero-bg { padding: 32px 24px 28px 24px !important; min-height: auto !important; border-radius: 16px !important; }
         .hero-brand .name { font-size: 24px !important; }
@@ -233,7 +224,6 @@ def inject_css():
     }
     </style>
     """, unsafe_allow_html=True)
-    """, unsafe_allow_html=True)
 
 
 def page_header(title, subtitle=""):
@@ -244,7 +234,6 @@ def page_header(title, subtitle=""):
 
 
 def module_header(icon, title, subtitle, gradient="green"):
-    """Premium colored banner for module pages."""
     gradients = {
         "green": "linear-gradient(135deg, #1e6f5c 0%, #2a9d7f 100%)",
         "blue": "linear-gradient(135deg, #1565c0 0%, #42a5f5 100%)",
@@ -256,14 +245,8 @@ def module_header(icon, title, subtitle, gradient="green"):
     bg = gradients.get(gradient, gradients["green"])
     st.markdown(f"""
     <div class="module-header" style="
-        background: {bg};
-        border-radius: 20px;
-        padding: 38px 44px;
-        color: #ffffff;
-        margin-bottom: 30px;
-        box-shadow: 0 10px 30px rgba(0,0,0,0.14);
-        position: relative;
-        overflow: hidden;
+        background: {bg}; border-radius: 20px; padding: 38px 44px; color: #ffffff;
+        margin-bottom: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.14); position: relative; overflow: hidden;
     ">
         <div style="position: absolute; top: -60%; right: -8%; width: 420px; height: 420px;
                     background: radial-gradient(circle, rgba(255,255,255,0.12) 0%, transparent 70%);
@@ -284,39 +267,29 @@ def module_header(icon, title, subtitle, gradient="green"):
 
 
 def module_page_bg(bg_image="crop.jpg"):
-    """Apply a soft background image to the whole module page."""
     b64 = img_b64(bg_image)
     if not b64:
         return
     st.markdown(f"""
     <style>
     .stApp {{
-        background-image:
-            linear-gradient(rgba(250,248,243,0.88), rgba(250,248,243,0.94)),
-            url('{b64}');
-        background-size: cover;
-        background-attachment: fixed;
-        background-position: center;
+        background-image: linear-gradient(rgba(250,248,243,0.88), rgba(250,248,243,0.94)), url('{b64}');
+        background-size: cover; background-attachment: fixed; background-position: center;
     }}
     </style>
     """, unsafe_allow_html=True)
 
 
 def form_card_css():
-    """Cream-colored form card styling."""
     st.markdown("""
     <style>
     div[data-testid="stVerticalBlockBorderWrapper"] {
         background: linear-gradient(180deg, #fdfaf3 0%, #f7f2e8 100%) !important;
-        border: 1px solid #e8dfc9 !important;
-        border-radius: 18px !important;
-        box-shadow: 0 6px 24px rgba(80,60,30,0.10) !important;
-        padding: 6px !important;
+        border: 1px solid #e8dfc9 !important; border-radius: 18px !important;
+        box-shadow: 0 6px 24px rgba(80,60,30,0.10) !important; padding: 6px !important;
     }
     div[data-testid="stVerticalBlockBorderWrapper"] input,
-    div[data-testid="stVerticalBlockBorderWrapper"] [data-baseweb="select"] > div {
-        background: #ffffff !important;
-    }
+    div[data-testid="stVerticalBlockBorderWrapper"] [data-baseweb="select"] > div { background: #ffffff !important; }
     </style>
     """, unsafe_allow_html=True)
 
@@ -328,8 +301,7 @@ def render_risk_card(result):
         st.markdown(
             f"<span style='display:inline-block; padding:6px 16px; border-radius:20px; "
             f"background:{color}; color:white; font-weight:600; font-size:13px;'>"
-            f"{result['level']}</span>",
-            unsafe_allow_html=True,
+            f"{result['level']}</span>", unsafe_allow_html=True,
         )
         st.markdown(f"<div style='margin-top:14px; font-size:34px; font-weight:800; "
                     f"color:#1e6f5c; line-height:1;'>{result['score']}"
@@ -345,7 +317,6 @@ def render_risk_card(result):
 
 
 def render_performance_card(result, status_map=None):
-    """Horizontal performance card matching the dashboard design."""
     score = result.get("score", 0)
     level = result.get("level", "")
 
@@ -383,45 +354,25 @@ def render_performance_card(result, status_map=None):
     st.markdown(f"""
     <div style="
         background: linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(255,255,255,0.88) 100%);
-        border-radius: 16px;
-        padding: 22px 22px 0 22px;
-        box-shadow: 0 8px 24px rgba(0,0,0,0.12);
-        backdrop-filter: blur(12px);
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        overflow: hidden;
+        border-radius: 16px; padding: 22px 22px 0 22px;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.12); backdrop-filter: blur(12px);
+        height: 100%; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
     ">
         <div>
             <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
                 <span style="font-size:22px;">{result['icon']}</span>
-                <span style="font-size:16px; font-weight:700; color:#1a1a1a;
-                             letter-spacing:-0.01em;">{result['module']}</span>
+                <span style="font-size:16px; font-weight:700; color:#1a1a1a; letter-spacing:-0.01em;">{result['module']}</span>
             </div>
             {metric_html}
         </div>
         <div style="
-            background: {badge_bg};
-            color: #ffffff;
-            padding: 10px 16px;
-            margin: 12px -22px 0 -22px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-weight: 600;
-            font-size: 14px;
-            border-radius: 0 0 16px 16px;
+            background: {badge_bg}; color: #ffffff; padding: 10px 16px; margin: 12px -22px 0 -22px;
+            display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; border-radius: 0 0 16px 16px;
         ">
             <span style="
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                width: 22px; height: 22px;
-                background: rgba(255,255,255,0.25);
-                border-radius: 50%;
-                font-size: 12px;
-                font-weight: 700;
+                display: inline-flex; align-items: center; justify-content: center;
+                width: 22px; height: 22px; background: rgba(255,255,255,0.25);
+                border-radius: 50%; font-size: 12px; font-weight: 700;
             ">{badge_icon}</span>
             {badge_text}
         </div>
