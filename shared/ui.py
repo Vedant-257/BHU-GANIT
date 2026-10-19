@@ -264,6 +264,31 @@ def inject_css():
 
     /* ---------- Mobile responsiveness ---------- */
     @media (max-width: 768px) {
+        /* Give the page more room at the top for our new floating button */
+        .block-container { padding-top: 4.5rem !important; }
+
+        /* Turn the default sidebar arrow into a floating action button */
+        [data-testid="stSidebarCollapsedControl"] {
+            background-color: #1e6f5c !important;
+            border-radius: 50% !important;
+            width: 44px !important;
+            height: 44px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25) !important;
+            top: 15px !important;
+            left: 15px !important;
+            z-index: 999999 !important;
+        }
+        [data-testid="stSidebarCollapsedControl"] svg {
+            fill: #ffffff !important;
+            color: #ffffff !important;
+            width: 24px !important;
+            height: 24px !important;
+        }
+
+        /* Hero and Cards */
         .hero-bg {
             padding: 32px 24px 28px 24px !important;
             min-height: auto !important;
