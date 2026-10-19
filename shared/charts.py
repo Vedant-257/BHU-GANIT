@@ -15,11 +15,12 @@ GRAY = "#6b6b6b"
 LIGHT = "#f0ede6"
 
 
-def _base_layout(title="", height=380):
+def _base_layout(title="", height=400):
     return dict(
-        title=dict(text=title, font=dict(size=14, color="#1a1a1a"), y=0.95),
+        title=dict(text=title, font=dict(size=14, color="#1a1a1a"), y=0.98),
         height=height,
-        margin=dict(l=40, r=20, t=50, b=70), # Large bottom margin for the legend
+        # We are forcing a huge bottom margin (b=90) and top margin (t=60)
+        margin=dict(l=40, r=20, t=60, b=90), 
         plot_bgcolor="rgba(0,0,0,0)",
         paper_bgcolor="rgba(0,0,0,0)",
         font=dict(family="Inter, sans-serif", size=12, color="#1a1a1a"),
@@ -28,14 +29,13 @@ def _base_layout(title="", height=380):
         legend=dict(
             orientation="h", 
             yanchor="top", 
-            y=-0.25,         # Moves legend below the x-axis
+            y=-0.25,         # Pushes it down below the x-axis
             xanchor="center", 
-            x=0.5,
+            x=0.5,           # Centers it
             bgcolor="rgba(0,0,0,0)",
             font=dict(size=11)
         ),
     )
-
 
 # ============================================================
 # DROUGHT CHARTS
