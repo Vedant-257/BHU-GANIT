@@ -333,6 +333,18 @@ def inject_css():
         .hero-brand .name { font-size: 20px !important; }
         .hero-subtitle { font-size: 15px !important; }
     }
+
+        /* ---------- Hide Streamlit toolbar completely ---------- */
+    [data-testid="stToolbar"] {
+        display: none !important;
+        visibility: hidden !important;
+    }
+    [data-testid="stAppDeployButton"] {
+        display: none !important;
+    }
+    [data-testid="stStatusWidget"] {
+        display: none !important;
+    }
     </style>
     """, unsafe_allow_html=True)
 
