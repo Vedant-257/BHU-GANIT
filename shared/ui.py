@@ -345,6 +345,7 @@ def inject_css():
     [data-testid="stStatusWidget"] {
         display: none !important;
     }
+    
     </style>
     """, unsafe_allow_html=True)
 
