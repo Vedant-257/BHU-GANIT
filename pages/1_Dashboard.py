@@ -187,6 +187,9 @@ if submitted:
     """, unsafe_allow_html=True)
 
     # ---- Card row: 4 main modules ----
+        if not results:
+        st.error("Could not fetch data for this location. Please try again.")
+        st.stop()
     order_main = ["crop", "flood", "landslide", "drought"]
     cols = st.columns(4)
     for i, key in enumerate(order_main):

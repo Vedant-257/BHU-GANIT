@@ -54,15 +54,20 @@ if submitted:
         unsafe_allow_html=True,
     )
 
+    if result.get("level") == "ERROR":
+        st.error(f"Could not assess cloudburst risk: {result.get('reasons', ['Unknown error'])[0]}")
+        st.stop()
+
     label_map = {
         "Peak score": t("m_peak_score"),
         "Peak rain": t("m_peak_rain"),
         "Elevation": t("m_elevation"),
         "Status": t("m_status"),
     }
-    cols = st.columns(len(result["metrics"]))
-    for col, (k, v) in zip(cols, result["metrics"].items()):
-        col.metric(label_map.get(k, k), v)
+    if result.get("metrics"):
+        cols = st.columns(len(result["metrics"]))
+        for col, (k, v) in zip(cols, result["metrics"].items()):
+            col.metric(label_map.get(k, k), v)
 
     raw = result.get("raw_data", {})
     if raw and raw.get("times"):

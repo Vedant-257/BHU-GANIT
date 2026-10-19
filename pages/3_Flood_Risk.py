@@ -64,15 +64,20 @@ if submitted:
         unsafe_allow_html=True,
     )
 
+    if result.get("level") == "ERROR":
+        st.error(f"Could not assess flood risk: {result.get('reasons', ['Unknown error'])[0]}")
+        st.stop()
+
     label_map = {
         "Rainfall": t("m_rainfall"),
         "Return period": t("m_return_period"),
         "River discharge": t("m_discharge"),
         "Soil moisture": t("m_soil_moisture"),
     }
-    cols = st.columns(len(result["metrics"]))
-    for col, (k, v) in zip(cols, result["metrics"].items()):
-        col.metric(label_map.get(k, k), v)
+    if result.get("metrics"):
+        cols = st.columns(len(result["metrics"]))
+        for col, (k, v) in zip(cols, result["metrics"].items()):
+            col.metric(label_map.get(k, k), v)
 
     raw = result.get("raw_data", {})
     if raw:

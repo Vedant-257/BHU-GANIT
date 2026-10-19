@@ -54,15 +54,23 @@ if submitted:
         unsafe_allow_html=True,
     )
 
+      # If the calculation failed and returned an ERROR, stop here and show a clean message
+    if result.get("level") == "ERROR":
+        st.error(f"Could not assess drought risk: {result.get('reasons', ['Unknown error'])[0]}")
+        st.stop()
+
     label_map = {
         "SPEI-3": t("m_spei3"),
         "SPEI-6": t("m_spei6"),
         "SPEI-12": t("m_spei12"),
         "Rain deficit": t("m_rain_deficit"),
     }
-    cols = st.columns(len(result["metrics"]))
-    for col, (k, v) in zip(cols, result["metrics"].items()):
-        col.metric(label_map.get(k, k), v)
+    
+    # Only draw columns if we actually have metrics to show
+    if result.get("metrics"):
+        cols = st.columns(len(result["metrics"]))
+        for col, (k, v) in zip(cols, result["metrics"].items()):
+            col.metric(label_map.get(k, k), v)
 
     raw = result.get("raw_data", {})
     if raw and raw.get("monthly") is not None:

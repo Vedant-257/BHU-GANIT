@@ -107,6 +107,10 @@ if submitted:
         unsafe_allow_html=True,
     )
 
+    if result.get("level") == "ERROR":
+        st.error(f"Could not generate advisory: {result.get('reasons', ['Unknown error'])[0]}")
+        st.stop()
+
     label_map = {
         "7-day rain": t("m_7day_rain"),
         "Irrigation": t("m_irrigation"),
@@ -114,9 +118,10 @@ if submitted:
         "Water balance": t("m_water_balance"),
         "Groundwater": t("m_groundwater"),
     }
-    cols = st.columns(len(result["metrics"]))
-    for col, (k, v) in zip(cols, result["metrics"].items()):
-        col.metric(label_map.get(k, k), v)
+    if result.get("metrics"):
+        cols = st.columns(len(result["metrics"]))
+        for col, (k, v) in zip(cols, result["metrics"].items()):
+            col.metric(label_map.get(k, k), v)
 
     st.markdown("---")
     st.subheader("📊 " + t("visual_analysis"))
