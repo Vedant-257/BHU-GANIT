@@ -83,9 +83,11 @@ if submitted:
     if raw:
         st.markdown("---")
         st.subheader("📊 " + t("visual_analysis"))
-        st.plotly_chart(charts.flood_rainfall_forecast(
-            raw.get("daily_rain", []), raw.get("threshold_5yr")),
-            use_container_width=True)
+        st.plotly_chart(
+            charts.crop_water_balance(result["raw_data"]["chart_df"]),
+            use_container_width=True,
+            config={'displayModeBar': False, 'scrollZoom': False} # <--- ADD THIS
+        )
         if raw.get("discharge_series") and raw.get("discharge_dates"):
             st.plotly_chart(charts.flood_discharge_trend(
                 raw["discharge_series"], raw["discharge_dates"]),

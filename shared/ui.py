@@ -43,10 +43,13 @@ def inject_css():
     .stDeployButton { display: none !important; }
     [data-testid="baseButton-headerNoPadding"] { display: none !important; } 
 
-    /* Ensure the header is transparent but keeps the menu button clickable */
+    /* Glassmorphism Navigation Bar */
     header[data-testid="stHeader"] {
-        background: transparent !important;
-        box-shadow: none !important;
+        background: rgba(250, 248, 243, 0.75) !important; /* Semi-transparent cream */
+        backdrop-filter: blur(12px) !important;
+        -webkit-backdrop-filter: blur(12px) !important;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.05) !important;
+        border-bottom: 1px solid rgba(0,0,0,0.03);
         z-index: 999990 !important;
     }
 

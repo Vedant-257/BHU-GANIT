@@ -128,8 +128,11 @@ if submitted:
 
     c1, c2 = st.columns(2)
     with c1:
-        st.plotly_chart(charts.crop_water_balance(result["raw_data"]["chart_df"]),
-                        use_container_width=True)
+        st.plotly_chart(
+            charts.crop_water_balance(result["raw_data"]["chart_df"]),
+            use_container_width=True,
+            config={'displayModeBar': False, 'scrollZoom': False} # <--- ADD THIS
+        )
     with c2:
         st.plotly_chart(charts.crop_water_sources(
             result["raw_data"]["rain"],
