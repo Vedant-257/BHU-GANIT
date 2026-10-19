@@ -35,11 +35,13 @@ def inject_css():
     h2 { font-weight: 700 !important; color: #1a1a1a !important; }
     h3 { font-weight: 600 !important; color: #1a1a1a !important; }
 
-    /* ---------- Safely hide only the Deploy and Fork buttons ---------- */
-    #MainMenu { visibility: hidden; } 
-    footer { visibility: hidden; } 
+    /* ---------- Safely hide Streamlit default UI ---------- */
+    #MainMenu { visibility: hidden; } /* Hides the three dots menu */
+    footer { visibility: hidden; } /* Hides "Made with Streamlit" footer */
+    
+    /* Hide ONLY the Deploy button and GitHub icon. DO NOT hide the whole toolbar. */
     .stDeployButton { display: none !important; }
-    [data-testid="baseButton-headerNoPadding"] { display: none !important; } /* Hides GitHub/Fork icon */
+    [data-testid="baseButton-headerNoPadding"] { display: none !important; } 
 
     /* Ensure the header is transparent but keeps the menu button clickable */
     header[data-testid="stHeader"] {
@@ -48,11 +50,17 @@ def inject_css():
         z-index: 999990 !important;
     }
 
-    /* Force the sidebar toggle to be visible on PC */
+    /* Force the sidebar toggle to be visible on PC and Mobile */
     [data-testid="stSidebarCollapsedControl"] {
         visibility: visible !important;
         display: block !important;
         color: #1e6f5c !important;
+        z-index: 999999 !important;
+    }
+    [data-testid="stSidebarCollapsedControl"] svg {
+        fill: #1e6f5c !important;
+        width: 30px !important;
+        height: 30px !important;
     }
 
     .block-container { padding-top: 1.5rem !important; padding-bottom: 2rem !important; max-width: 1280px; }
@@ -201,20 +209,6 @@ def inject_css():
         /* Push content down so the hamburger menu doesn't overlap */
         .block-container { padding-top: 4.5rem !important; }
         
-        /* Ensure the default hamburger menu icon is visible and brand-colored */
-        [data-testid="stSidebarCollapsedControl"] {
-            display: block !important;
-            color: #1e6f5c !important;
-            top: 15px !important;
-            left: 15px !important;
-            z-index: 999999 !important;
-        }
-        [data-testid="stSidebarCollapsedControl"] svg {
-            fill: #1e6f5c !important;
-            width: 32px !important;
-            height: 32px !important;
-        }
-
         .hero-bg { padding: 32px 24px 28px 24px !important; min-height: auto !important; border-radius: 16px !important; }
         .hero-brand .name { font-size: 24px !important; }
         .hero-subtitle { font-size: 17px !important; margin-bottom: 22px !important; }
