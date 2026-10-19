@@ -91,6 +91,10 @@ if submitted:
                                irrigation, soil_depth, water_dist,
                                irrigation_mm, groundwater, fertilizer)
 
+    if result.get("level") == "ERROR":
+        st.error(f"Could not generate advisory: {result.get('reasons', ['Unknown error'])[0]}")
+        st.stop()
+
     st.success(f"📍 {loc['display']}")
 
     color = LEVEL_COLORS.get(result["level"], "#616161")
@@ -106,10 +110,6 @@ if submitted:
         f"</div>",
         unsafe_allow_html=True,
     )
-
-    if result.get("level") == "ERROR":
-        st.error(f"Could not generate advisory: {result.get('reasons', ['Unknown error'])[0]}")
-        st.stop()
 
     label_map = {
         "7-day rain": t("m_7day_rain"),
@@ -131,13 +131,17 @@ if submitted:
         st.plotly_chart(
             charts.crop_water_balance(result["raw_data"]["chart_df"]),
             use_container_width=True,
-            config={'displayModeBar': False, 'scrollZoom': False} # <--- ADD THIS
+            config={'displayModeBar': False, 'scrollZoom': False}
         )
     with c2:
-        st.plotly_chart(charts.crop_water_sources(
-            result["raw_data"]["rain"],
-            result["raw_data"]["irrigation_mm"],
-            result["raw_data"]["etc"]), use_container_width=True)
+        st.plotly_chart(
+            charts.crop_water_sources(
+                result["raw_data"]["rain"],
+                result["raw_data"]["irrigation_mm"],
+                result["raw_data"]["etc"],
+            ), use_container_width=True,
+            config={'displayModeBar': False, 'scrollZoom': False}
+        )
 
     st.markdown("---")
     st.subheader("🧠 " + t("why_decision"))

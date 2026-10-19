@@ -38,6 +38,10 @@ if submitted:
     with st.spinner("Computing..."):
         result = cloudburst_risk(loc["lat"], loc["lon"])
 
+    if result.get("level") == "ERROR":
+        st.error(f"Could not assess cloudburst risk: {result.get('reasons', ['Unknown error'])[0]}")
+        st.stop()
+
     st.success(f"📍 {loc['display']}")
 
     color = LEVEL_COLORS.get(result["level"], "#616161")
@@ -53,10 +57,6 @@ if submitted:
         f"</div>",
         unsafe_allow_html=True,
     )
-
-    if result.get("level") == "ERROR":
-        st.error(f"Could not assess cloudburst risk: {result.get('reasons', ['Unknown error'])[0]}")
-        st.stop()
 
     label_map = {
         "Peak score": t("m_peak_score"),
@@ -75,7 +75,7 @@ if submitted:
         st.subheader("📊 " + t("visual_analysis"))
         st.plotly_chart(charts.cloudburst_hourly_risk(
             raw["times"], raw["scores"], raw["precip"]),
-            use_container_width=True)
+            use_container_width=True, config={'displayModeBar': False, 'scrollZoom': False})
 
     st.markdown("---")
     st.subheader("🧠 " + t("why_assessment"))

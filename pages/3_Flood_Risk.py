@@ -48,6 +48,10 @@ if submitted:
     with st.spinner("Computing..."):
         result = flood_risk(loc["lat"], loc["lon"], horizon)
 
+    if result.get("level") == "ERROR":
+        st.error(f"Could not assess flood risk: {result.get('reasons', ['Unknown error'])[0]}")
+        st.stop()
+
     st.success(f"📍 {loc['display']}")
 
     color = LEVEL_COLORS.get(result["level"], "#616161")
@@ -64,10 +68,6 @@ if submitted:
         unsafe_allow_html=True,
     )
 
-    if result.get("level") == "ERROR":
-        st.error(f"Could not assess flood risk: {result.get('reasons', ['Unknown error'])[0]}")
-        st.stop()
-
     label_map = {
         "Rainfall": t("m_rainfall"),
         "Return period": t("m_return_period"),
@@ -83,15 +83,13 @@ if submitted:
     if raw:
         st.markdown("---")
         st.subheader("📊 " + t("visual_analysis"))
-        st.plotly_chart(
-            charts.crop_water_balance(result["raw_data"]["chart_df"]),
-            use_container_width=True,
-            config={'displayModeBar': False, 'scrollZoom': False} # <--- ADD THIS
-        )
+        st.plotly_chart(charts.flood_rainfall_forecast(
+            raw.get("daily_rain", []), raw.get("threshold_5yr")),
+            use_container_width=True, config={'displayModeBar': False, 'scrollZoom': False})
         if raw.get("discharge_series") and raw.get("discharge_dates"):
             st.plotly_chart(charts.flood_discharge_trend(
                 raw["discharge_series"], raw["discharge_dates"]),
-                use_container_width=True)
+                use_container_width=True, config={'displayModeBar': False, 'scrollZoom': False})
 
     st.markdown("---")
     st.subheader("🧠 " + t("why_assessment"))

@@ -19,7 +19,7 @@ def _base_layout(title="", height=380):
     return dict(
         title=dict(text=title, font=dict(size=14, color="#1a1a1a"), y=0.95),
         height=height,
-        margin=dict(l=40, r=20, t=50, b=60), # Increased bottom margin for the legend
+        margin=dict(l=40, r=20, t=50, b=70), # Large bottom margin for the legend
         plot_bgcolor="rgba(0,0,0,0)",
         paper_bgcolor="rgba(0,0,0,0)",
         font=dict(family="Inter, sans-serif", size=12, color="#1a1a1a"),
@@ -28,13 +28,14 @@ def _base_layout(title="", height=380):
         legend=dict(
             orientation="h", 
             yanchor="top", 
-            y=-0.2,          # Move legend BELOW the chart
+            y=-0.25,         # Moves legend below the x-axis
             xanchor="center", 
-            x=0.5,           # Center the legend
+            x=0.5,
             bgcolor="rgba(0,0,0,0)",
             font=dict(size=11)
         ),
     )
+
 
 # ============================================================
 # DROUGHT CHARTS
@@ -163,35 +164,16 @@ def crop_water_sources(rain_mm, irrigation_mm, etc_mm):
 def flood_rainfall_forecast(daily_rain, threshold_5yr):
     days = [f"Day {i+1}" for i in range(len(daily_rain))]
     rain = [x if x is not None else 0 for x in daily_rain]
-    max_rain = max(rain) if rain else 0
 
     fig = go.Figure()
     fig.add_trace(go.Bar(
         x=days, y=rain, marker_color=BLUE,
         name=t("leg_rainfall"),
-        text=[f"{r:.1f}" if r > 0 else "" for r in rain],
-        textposition="outside",
     ))
-
-    # Only show threshold line if rain is meaningful
-    if threshold_5yr and max_rain > 1:
+    if threshold_5yr:
         fig.add_hline(y=threshold_5yr, line_dash="dash", line_color=AMBER)
-
-    # Set y-axis dynamically: either fit the rain or fit the threshold
-    if max_rain < 1:
-        y_max = 10  # flat empty chart with 10mm scale
-        # Add a message
-        fig.add_annotation(
-            text="No rainfall forecast for the next 7 days",
-            xref="paper", yref="paper",
-            x=0.5, y=0.5, showarrow=False,
-            font=dict(size=14, color="#888"),
-        )
-    else:
-        y_max = max(max_rain * 1.3, (threshold_5yr or 0) * 1.1 if threshold_5yr else max_rain * 1.3)
-
     fig.update_layout(**_base_layout(t("chart_flood_rain")))
-    fig.update_yaxes(title="mm", range=[0, y_max], gridcolor="#e8e3d9")
+    fig.update_yaxes(title="mm", gridcolor="#e8e3d9")
     fig.update_xaxes(gridcolor="rgba(0,0,0,0)")
     return fig
 

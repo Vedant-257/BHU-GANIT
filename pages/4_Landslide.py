@@ -38,6 +38,10 @@ if submitted:
     with st.spinner("Computing..."):
         result = landslide_risk(loc["lat"], loc["lon"])
 
+    if result.get("level") == "ERROR":
+        st.error(f"Could not assess landslide risk: {result.get('reasons', ['Unknown error'])[0]}")
+        st.stop()
+
     st.success(f"📍 {loc['display']}")
 
     color = LEVEL_COLORS.get(result["level"], "#616161")
@@ -55,10 +59,6 @@ if submitted:
         f"</div>",
         unsafe_allow_html=True,
     )
-
-    if result.get("level") == "ERROR":
-        st.error(f"Could not assess landslide risk: {result.get('reasons', ['Unknown error'])[0]}")
-        st.stop()
 
     label_map = {
         "24h rain": t("m_24h_rain"),
@@ -78,10 +78,12 @@ if submitted:
         c1, c2 = st.columns(2)
         with c1:
             st.plotly_chart(charts.landslide_caine_curve(
-                raw.get("intensity", 0), 24), use_container_width=True)
+                raw.get("intensity", 0), 24), use_container_width=True,
+                config={'displayModeBar': False, 'scrollZoom': False})
         with c2:
             st.plotly_chart(charts.landslide_5day_rain(
-                raw.get("daily_rain", [])), use_container_width=True)
+                raw.get("daily_rain", [])), use_container_width=True,
+                config={'displayModeBar': False, 'scrollZoom': False})
 
     st.markdown("---")
     st.subheader("🧠 " + t("why_assessment"))
