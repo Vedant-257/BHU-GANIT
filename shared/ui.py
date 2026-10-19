@@ -35,19 +35,29 @@ def inject_css():
     h2 { font-weight: 700 !important; color: #1a1a1a !important; }
     h3 { font-weight: 600 !important; color: #1a1a1a !important; }
 
-    #MainMenu { visibility: hidden; }
-    footer { visibility: hidden; }
+    /* ---------- Safely hide only the Deploy and Fork buttons ---------- */
+    #MainMenu { visibility: hidden; } 
+    footer { visibility: hidden; } 
     .stDeployButton { display: none !important; }
-    [data-testid="stToolbar"] { display: none !important; } 
-    
+    [data-testid="baseButton-headerNoPadding"] { display: none !important; } /* Hides GitHub/Fork icon */
+
+    /* Ensure the header is transparent but keeps the menu button clickable */
     header[data-testid="stHeader"] {
         background: transparent !important;
         box-shadow: none !important;
-        z-index: 999999 !important;
+        z-index: 999990 !important;
+    }
+
+    /* Force the sidebar toggle to be visible on PC */
+    [data-testid="stSidebarCollapsedControl"] {
+        visibility: visible !important;
+        display: block !important;
+        color: #1e6f5c !important;
     }
 
     .block-container { padding-top: 1.5rem !important; padding-bottom: 2rem !important; max-width: 1280px; }
 
+    /* ---------- Sidebar ---------- */
     section[data-testid="stSidebar"] {
         background: linear-gradient(180deg, #f7f4ed 0%, #f0ede6 100%);
         border-right: 1px solid #e0dbd1;
@@ -66,6 +76,7 @@ def inject_css():
         font-weight: 600;
     }
 
+    /* ---------- Buttons ---------- */
     .stButton > button, .stFormSubmitButton > button {
         background: linear-gradient(135deg, #1e6f5c 0%, #17806a 100%) !important;
         color: #ffffff !important;
@@ -83,6 +94,7 @@ def inject_css():
         box-shadow: 0 4px 14px rgba(30,111,92,0.35);
     }
 
+    /* ---------- Inputs ---------- */
     .stTextInput input, .stNumberInput input {
         border-radius: 10px !important;
         border: 1px solid #d6d1c7 !important;
@@ -101,6 +113,7 @@ def inject_css():
         min-height: 44px;
     }
 
+    /* ---------- Metrics ---------- */
     div[data-testid="stMetric"] {
         background-color: #ffffff;
         border: 1px solid #ece6db;
@@ -121,16 +134,17 @@ def inject_css():
         font-size: 22px !important;
     }
 
+    /* ---------- Containers & Headers ---------- */
     div[data-testid="stVerticalBlockBorderWrapper"] {
         background-color: #ffffff;
         border-radius: 16px !important;
         border: 1px solid #ece6db !important;
         box-shadow: 0 2px 8px rgba(0,0,0,0.04);
     }
-
     .page-title { font-size: 34px; font-weight: 800; color: #1e6f5c; letter-spacing: -0.025em; margin-bottom: 4px; }
     .page-subtitle { font-size: 15px; color: #6b6b6b; margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid #ece6db; }
 
+    /* ---------- Hero Section ---------- */
     .hero-bg {
         position: relative;
         background-image:
@@ -163,28 +177,18 @@ def inject_css():
     .get-started-box h3 { color: #ffffff !important; font-size: 22px !important; font-weight: 700 !important; margin: 0 0 6px 0 !important; }
     .get-started-box p { color: rgba(255,255,255,0.78); font-size: 14px; margin: 0; }
 
-    .mod-card {
-        position: relative; border-radius: 16px; overflow: hidden; background-size: cover; background-position: center;
-        min-height: 240px; padding: 26px 26px 90px 26px; color: #ffffff; margin-bottom: 12px;
-        transition: transform 0.22s ease, box-shadow 0.22s ease; box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-    }
+    /* ---------- Module Cards ---------- */
+    .mod-card { position: relative; border-radius: 16px; overflow: hidden; background-size: cover; background-position: center; min-height: 240px; padding: 26px 26px 90px 26px; color: #ffffff; margin-bottom: 12px; transition: transform 0.22s ease, box-shadow 0.22s ease; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
     .mod-card:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(0,0,0,0.16); }
-    .mod-card::before {
-        content: ''; position: absolute; inset: 0;
-        background: linear-gradient(180deg, rgba(8,25,18,0.35) 0%, rgba(8,25,18,0.72) 55%, rgba(8,25,18,0.94) 100%);
-        z-index: 0;
-    }
+    .mod-card::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,25,18,0.35) 0%, rgba(8,25,18,0.72) 55%, rgba(8,25,18,0.94) 100%); z-index: 0; }
     .mod-card > * { position: relative; z-index: 1; }
     .mod-card .mod-icon { font-size: 28px; margin-bottom: 8px; display: block; }
     .mod-card .mod-title { font-size: 21px; font-weight: 700; margin-bottom: 6px; color: #ffffff; letter-spacing: -0.01em; }
     .mod-card .mod-desc { font-size: 13.5px; color: rgba(255,255,255,0.85); line-height: 1.5; }
 
+    /* ---------- Page Links (Open button) ---------- */
     [data-testid="stPageLink"] { margin-top: -8px; }
-    [data-testid="stPageLink"] a {
-        display: block; background: linear-gradient(135deg, #1e6f5c 0%, #17806a 100%); color: #ffffff !important;
-        text-decoration: none !important; padding: 11px 18px; border-radius: 10px; font-weight: 600;
-        font-size: 14px; text-align: center; box-shadow: 0 2px 8px rgba(30,111,92,0.22); transition: all 0.15s ease;
-    }
+    [data-testid="stPageLink"] a { display: block; background: linear-gradient(135deg, #1e6f5c 0%, #17806a 100%); color: #ffffff !important; text-decoration: none !important; padding: 11px 18px; border-radius: 10px; font-weight: 600; font-size: 14px; text-align: center; box-shadow: 0 2px 8px rgba(30,111,92,0.22); transition: all 0.15s ease; }
     [data-testid="stPageLink"] a:hover { background: linear-gradient(135deg, #155346 0%, #116a55 100%); transform: translateY(-1px); }
     [data-testid="stPageLink"] a p { color: #ffffff !important; margin: 0; font-weight: 600; }
 
@@ -192,13 +196,24 @@ def inject_css():
     div[data-testid="stDataFrame"] { border-radius: 12px; overflow: hidden; border: 1px solid #ece6db; }
     hr { border-color: #ece6db !important; margin: 28px 0 !important; }
 
+    /* ---------- Mobile Responsiveness ---------- */
     @media (max-width: 768px) {
+        /* Push content down so the hamburger menu doesn't overlap */
         .block-container { padding-top: 4.5rem !important; }
         
+        /* Ensure the default hamburger menu icon is visible and brand-colored */
         [data-testid="stSidebarCollapsedControl"] {
-            display: block !important; color: #1e6f5c !important; top: 15px !important; left: 15px !important; z-index: 999999 !important;
+            display: block !important;
+            color: #1e6f5c !important;
+            top: 15px !important;
+            left: 15px !important;
+            z-index: 999999 !important;
         }
-        [data-testid="stSidebarCollapsedControl"] svg { fill: #1e6f5c !important; width: 32px !important; height: 32px !important; }
+        [data-testid="stSidebarCollapsedControl"] svg {
+            fill: #1e6f5c !important;
+            width: 32px !important;
+            height: 32px !important;
+        }
 
         .hero-bg { padding: 32px 24px 28px 24px !important; min-height: auto !important; border-radius: 16px !important; }
         .hero-brand .name { font-size: 24px !important; }
