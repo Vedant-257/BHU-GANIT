@@ -154,7 +154,7 @@ def get_soil_texture(lat, lon):
             d = _retry_get(
                 "https://rest.isric.org/soilgrids/v2.0/properties/query",
                 {"lat": lat, "lon": lon, "property": prop, "depth": "0-30cm", "value": "mean"},
-                timeout=30, attempts=2,
+                timeout=10, attempts=1,
             )
             v = d["properties"]["layers"][0]["depths"][0]["values"]["mean"]
             result[prop] = round(v / 10, 1)

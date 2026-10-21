@@ -1,5 +1,5 @@
 """Hazard scoring logic. No UI. Returns standardized dicts."""
-
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -40,12 +40,18 @@ def _forecast_slice(fc, key, days=7):
 def crop_advisory(lat, lon, crop="wheat", stage="sowing",
                   irrigation="No", soil_depth="Medium (30 cm – 1 m)",
                   water_dist=500, irrigation_mm=0,
-                  groundwater="Auto", fertilizer="Optimal"):
-    try:
-        fc = get_forecast(lat, lon)
-        soil = get_soil_texture(lat, lon)
-    except Exception as e:
-        return _error("Crop Advisory", "🌾", f"Data fetch failed: {e}")
+                  groundwater="Unknown", fertilizer="Optimal"):
+    
+    # Fetch weather and soil AT THE SAME TIME
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_fc = pool.submit(get_forecast, lat, lon)
+        f_soil = pool.submit(get_soil_texture, lat, lon)
+        
+        try:
+            fc = f_fc.result()
+            soil = f_soil.result()
+        except Exception as e:
+            return _error("Crop Advisory", "🌾", f"Data fetch failed: {e}")
 
     kc = CROP_COEFFICIENTS[crop][stage]
     rain_list = [x for x in _forecast_slice(fc, "precipitation_sum", 7)

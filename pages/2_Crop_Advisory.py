@@ -143,7 +143,7 @@ if submitted:
         )
 
     st.markdown("---")
-    st.subheader("🧠 " + t("why_decision"))
+    st.subheader( t("why_decision"))
     for r in result["reasons"]:
         st.markdown(f"- {r}")
     st.caption("ℹ️ " + t("reasoning_note"))
