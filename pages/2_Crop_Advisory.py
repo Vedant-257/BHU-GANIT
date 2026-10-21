@@ -34,50 +34,49 @@ with st.container(border=True):
     with st.form("crop_form"):
         c1, c2, c3 = st.columns(3)
         with c1:
-            location = st.text_input("📍 " + t("village_label"), value="Gadhinglaj")
+            location = st.text_input("📍 " + t("village_label"), value="Gadhinglaj", key="crop_loc")
             crop_keys = list(CROP_COEFFICIENTS.keys())
             crop_pairs = [(k, "opt_crop_" + k) for k in crop_keys]
             vals, lf = opts(crop_pairs)
-            crop = st.selectbox("🌱 " + t("crop_label"), vals, format_func=lf)
-            irrigation_mm = st.number_input("💧 " + t("irrigation_mm_label"), 0, 200, 0, 5)
+            crop = st.selectbox("🌱 " + t("crop_label"), vals, format_func=lf, key="crop_select")
+            irrigation_mm = st.number_input("💧 " + t("irrigation_mm_label"), 0, 200, 0, 5, key="crop_irr_mm")
         with c2:
             stage_pairs = [("sowing", "opt_stage_sowing"),
                            ("vegetative", "opt_stage_vegetative"),
                            ("flowering", "opt_stage_flowering")]
             vals, lf = opts(stage_pairs)
-            stage = st.selectbox("🌿 " + t("stage_label"), vals, format_func=lf)
+            stage = st.selectbox("🌿 " + t("stage_label"), vals, format_func=lf, key="crop_stage")
 
             irr_pairs = [("No", "opt_irr_no"),
                          ("Sometimes", "opt_irr_sometimes"),
                          ("Yes, reliable", "opt_irr_yes")]
             vals, lf = opts(irr_pairs)
-            irrigation = st.selectbox("💧 " + t("irrigation_label"), vals, format_func=lf)
+            irrigation = st.selectbox("💧 " + t("irrigation_label"), vals, format_func=lf, key="crop_irr_status")
 
             fert_pairs = [("None", "opt_fert_none"),
                           ("Low", "opt_fert_low"),
                           ("Optimal", "opt_fert_optimal"),
                           ("High", "opt_fert_high")]
             vals, lf = opts(fert_pairs)
-            fertilizer = st.selectbox("🧪 " + t("fertilizer_label"), vals, index=2, format_func=lf)
+            fertilizer = st.selectbox("🧪 " + t("fertilizer_label"), vals, index=2, format_func=lf, key="crop_fert")
         with c3:
             soil_pairs = [("Shallow (<30 cm)", "opt_soil_shallow"),
                           ("Medium (30 cm – 1 m)", "opt_soil_medium"),
                           ("Deep (>1 m)", "opt_soil_deep")]
             vals, lf = opts(soil_pairs)
-            soil_depth = st.selectbox("🪨 " + t("soil_depth_label"), vals, index=1, format_func=lf)
+            soil_depth = st.selectbox("🪨 " + t("soil_depth_label"), vals, index=1, format_func=lf, key="crop_soil")
 
             gw_pairs = [("Auto", "opt_gw_auto"),
                         ("Shallow (<5 m)", "opt_gw_shallow"),
                         ("Medium (5–15 m)", "opt_gw_medium"),
                         ("Deep (>15 m)", "opt_gw_deep")]
             vals, lf = opts(gw_pairs)
-            groundwater = st.selectbox("💦 " + t("groundwater_label"), vals, format_func=lf)
+            groundwater = st.selectbox("💦 " + t("groundwater_label"), vals, format_func=lf, key="crop_gw")
 
             water_dist = st.number_input("🌊 " + t("water_body_label"),
-                                         min_value=0, max_value=5000, value=500, step=50)
+                                         min_value=0, max_value=5000, value=500, step=50, key="crop_water_dist")
 
-        submitted = st.form_submit_button("🔍 " + t("get_recommendation"),
-                                          use_container_width=True)
+        submitted = st.form_submit_button("🔍 " + t("get_recommendation"), use_container_width=True)
 
 
 if submitted:
