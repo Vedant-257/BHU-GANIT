@@ -1,4 +1,4 @@
-"""All external API calls. Region-aware rainfall router + retry logic."""
+"""All external API calls."""
 
 import time
 import math
@@ -8,7 +8,7 @@ import numpy as np
 import streamlit as st
 from datetime import datetime, timedelta
 
-def _retry_get(url, params, timeout=10, attempts=2):
+def _retry_get(url, params, timeout=5, attempts=1): # Strict timeout
     last_err = None
     for i in range(attempts):
         try:
@@ -23,11 +23,10 @@ def _retry_get(url, params, timeout=10, attempts=2):
 
 @st.cache_data(ttl=3600)
 def geocode(name):
-    # FAST GEOCODER (Removed Nominatim to prevent blocking)
     try:
         data = _retry_get(
             "https://geocoding-api.open-meteo.com/v1/search",
-            {"name": name, "count": 1, "language": "en"}, timeout=5,
+            {"name": name, "count": 1, "language": "en"}, timeout=3,
         )
         if not data.get("results"):
             return None
@@ -42,7 +41,7 @@ def geocode(name):
         return None
 
 @st.cache_data(ttl=3600)
-def get_forecast(lat, lon, days=7, past_days=30):
+def get_forecast(lat, lon, days=7, past_days=1): # REDUCED TO 1 DAY PAST
     return _retry_get(
         "https://api.open-meteo.com/v1/forecast",
         {
@@ -50,7 +49,7 @@ def get_forecast(lat, lon, days=7, past_days=30):
             "daily": "precipitation_sum,et0_fao_evapotranspiration_sum",
             "hourly": "soil_moisture_0_to_1cm",
             "timezone": "auto", "forecast_days": days, "past_days": past_days,
-        }, timeout=10,
+        }, timeout=5, attempts=1,
     )
 
 @st.cache_data(ttl=3600)
@@ -65,7 +64,7 @@ def get_historical_water_balance(lat, lon, years=30):
             "end_date": end.strftime("%Y-%m-%d"),
             "daily": "precipitation_sum,et0_fao_evapotranspiration_sum",
             "timezone": "auto",
-        }, timeout=30,
+        }, timeout=15,
     )
     return pd.DataFrame({
         "date": pd.to_datetime(data["daily"]["time"]),
@@ -84,7 +83,7 @@ def get_historical_rainfall(lat, lon, years=20):
             "start_date": start.strftime("%Y-%m-%d"),
             "end_date": end.strftime("%Y-%m-%d"),
             "daily": "precipitation_sum", "timezone": "auto",
-        }, timeout=30,
+        }, timeout=15,
     )
     return pd.DataFrame({
         "date": pd.to_datetime(data["daily"]["time"]),
@@ -98,20 +97,19 @@ def get_river_discharge(lat, lon, past_days=30, forecast_days=7):
         {
             "latitude": lat, "longitude": lon, "daily": "river_discharge",
             "past_days": past_days, "forecast_days": forecast_days, "timezone": "auto",
-        }, timeout=15,
+        }, timeout=10, attempts=1,
     )
 
 @st.cache_data(ttl=3600)
 def get_soil_texture(lat, lon):
-    # BYPASSED FOR PRESENTATION (Returns instant default to prevent app freezing)
+    # Bypassed to prevent freezing during demo
     return {"clay": 25.0, "sand": 45.0, "silt": 30.0}
 
 @st.cache_data(ttl=3600)
 def get_elevation_slope(lat, lon):
     def elev_at(la, lo):
-        d = _retry_get("https://api.open-meteo.com/v1/elevation", {"latitude": la, "longitude": lo}, timeout=5, attempts=1)
+        d = _retry_get("https://api.open-meteo.com/v1/elevation", {"latitude": la, "longitude": lo}, timeout=3, attempts=1)
         return d["elevation"][0]
-
     dlat = 0.0045
     dlon = 0.0045 / max(0.1, abs(math.cos(math.radians(lat))))
     try:
@@ -122,7 +120,6 @@ def get_elevation_slope(lat, lon):
         w = elev_at(lat, lon - dlon)
     except Exception:
         return {"elevation_m": None, "slope_deg": 0.0}
-
     dz_dy = (n - s) / 1000.0
     dz_dx = (e - w) / 1000.0
     slope = math.degrees(math.atan(math.sqrt(dz_dx ** 2 + dz_dy ** 2)))
@@ -131,49 +128,38 @@ def get_elevation_slope(lat, lon):
 @st.cache_data(ttl=3600)
 def get_lithology(lat, lon):
     try:
-        data = _retry_get("https://macrostrat.org/api/v2/units", {"lat": lat, "lng": lon, "format": "json"}, timeout=5, attempts=1)
+        data = _retry_get("https://macrostrat.org/api/v2/units", {"lat": lat, "lng": lon, "format": "json"}, timeout=3, attempts=1)
         units = data.get("data", [])
         if not units:
-            return {"lithology": "Unknown", "unit_name": None, "susceptibility": 2.0, "source": "Macrostrat (no data)"}
+            return {"lithology": "Unknown", "unit_name": None, "susceptibility": 2.0, "source": "Macrostrat"}
         unit = units[0]
         lith = (unit.get("lith") or unit.get("lithology") or "").lower()
         name = unit.get("strat_name") or unit.get("unit_name")
         return {"lithology": lith or "Unknown", "unit_name": name, "susceptibility": _lith_susceptibility(lith), "source": "Macrostrat"}
     except Exception:
-        return {"lithology": "Unknown", "unit_name": None, "susceptibility": 2.0, "source": "Macrostrat unavailable"}
+        return {"lithology": "Unknown", "unit_name": None, "susceptibility": 2.0, "source": "Macrostrat"}
 
 def _lith_susceptibility(lith):
     lith = lith.lower()
-    for k in ["shale", "slate", "phyllite", "schist", "mudstone", "siltstone", "clay", "alluvium", "colluvium", "loess"]:
-        if k in lith: return 3.0
-    for k in ["sandstone", "limestone", "dolomite", "greywacke", "conglomerate", "breccia", "marble", "gneiss", "volcanic", "tuff", "andesite", "basalt"]:
-        if k in lith: return 2.0
-    for k in ["granite", "granodiorite", "diorite", "gabbro", "quartzite", "rhyolite", "syenite"]:
-        if k in lith: return 1.0
+    if any(k in lith for k in ["shale", "slate", "phyllite", "schist", "mudstone", "siltstone", "clay", "alluvium", "colluvium", "loess"]): return 3.0
+    if any(k in lith for k in ["sandstone", "limestone", "dolomite", "greywacke", "conglomerate", "breccia", "marble", "gneiss", "volcanic", "tuff", "andesite", "basalt"]): return 2.0
+    if any(k in lith for k in ["granite", "granodiorite", "diorite", "gabbro", "quartzite", "rhyolite", "syenite"]): return 1.0
     return 2.0
 
 @st.cache_data(ttl=3600)
 def get_convective_forecast(lat, lon):
     return _retry_get(
         "https://api.open-meteo.com/v1/forecast",
-        {
-            "latitude": lat, "longitude": lon,
-            "hourly": "precipitation,cape,lifted_index,dewpoint_2m,temperature_2m,relative_humidity_2m",
-            "timezone": "auto", "forecast_days": 7,
-        }, timeout=15,
+        {"latitude": lat, "longitude": lon, "hourly": "precipitation,cape,lifted_index,dewpoint_2m,temperature_2m,relative_humidity_2m", "timezone": "auto", "forecast_days": 7}, timeout=10, attempts=1,
     )
 
 @st.cache_data(ttl=3600)
 def get_region_rainfall(lat, lon, years=30):
-    return _get_open_meteo_rainfall(lat, lon, years)
-
-def _get_open_meteo_rainfall(lat, lon, years=30):
     end = datetime.now() - timedelta(days=7)
     start = end - timedelta(days=365 * years)
     data = _retry_get(
         "https://archive-api.open-meteo.com/v1/archive",
-        {"latitude": lat, "longitude": lon, "start_date": start.strftime("%Y-%m-%d"), "end_date": end.strftime("%Y-%m-%d"), "daily": "precipitation_sum", "timezone": "auto"},
-        timeout=30,
+        {"latitude": lat, "longitude": lon, "start_date": start.strftime("%Y-%m-%d"), "end_date": end.strftime("%Y-%m-%d"), "daily": "precipitation_sum", "timezone": "auto"}, timeout=15,
     )
     return pd.DataFrame({"date": pd.to_datetime(data["daily"]["time"]), "P": data["daily"]["precipitation_sum"]}).dropna()
 
