@@ -85,7 +85,7 @@ if submitted:
         st.error(f"Location not found: {location}")
         st.stop()
 
-    with st.spinner("Computing..."):
+    with st.spinner("Calculating FAO-56 Water Balance..."):
         result = crop_advisory(loc["lat"], loc["lon"], crop, stage,
                                irrigation, soil_depth, water_dist,
                                irrigation_mm, groundwater, fertilizer)

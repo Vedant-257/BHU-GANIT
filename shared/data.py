@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 # ============================================================
 # CORE HTTP HELPER
 # ============================================================
-def _retry_get(url, params, timeout=60, attempts=3):
+def _retry_get(url, params, timeout=10, attempts=2):
     """GET with retries and exponential backoff."""
     last_err = None
     for i in range(attempts):
@@ -22,7 +22,7 @@ def _retry_get(url, params, timeout=60, attempts=3):
         except Exception as e:
             last_err = e
             if i < attempts - 1:
-                time.sleep(1.5 * (i + 1))
+                time.sleep(1)
     raise last_err
 
 # ============================================================
@@ -35,7 +35,7 @@ def geocode(name):
         r = requests.get(
             "https://nominatim.openstreetmap.org/search",
             params={"q": name, "format": "json", "limit": 1, "addressdetails": 1},
-            headers=headers, timeout=20,
+            headers=headers, timeout=10,
         )
         r.raise_for_status()
         results = r.json()
@@ -57,7 +57,7 @@ def geocode(name):
     try:
         data = _retry_get(
             "https://geocoding-api.open-meteo.com/v1/search",
-            {"name": name, "count": 1, "language": "en"}, timeout=30,
+            {"name": name, "count": 1, "language": "en"}, timeout=10,
         )
         if not data.get("results"):
             return None
@@ -72,18 +72,18 @@ def geocode(name):
         return None
 
 # ============================================================
-# FORECAST
+# FORECAST (Reduced payload for speed)
 # ============================================================
 @st.cache_data(ttl=3600)
-def get_forecast(lat, lon, days=7, past_days=92):
+def get_forecast(lat, lon, days=7, past_days=30):
     return _retry_get(
         "https://api.open-meteo.com/v1/forecast",
         {
             "latitude": lat, "longitude": lon,
             "daily": "precipitation_sum,et0_fao_evapotranspiration_sum",
-            "hourly": "soil_moisture_0_to_1cm,soil_moisture_7_to_28cm,soil_moisture_28_to_100cm,soil_moisture_100_to_255cm",
+            "hourly": "soil_moisture_0_to_1cm",
             "timezone": "auto", "forecast_days": days, "past_days": past_days,
-        }, timeout=60,
+        }, timeout=10,
     )
 
 # ============================================================
@@ -101,7 +101,7 @@ def get_historical_water_balance(lat, lon, years=30):
             "end_date": end.strftime("%Y-%m-%d"),
             "daily": "precipitation_sum,et0_fao_evapotranspiration_sum",
             "timezone": "auto",
-        }, timeout=180,
+        }, timeout=60,
     )
     return pd.DataFrame({
         "date": pd.to_datetime(data["daily"]["time"]),
@@ -123,7 +123,7 @@ def get_historical_rainfall(lat, lon, years=20):
             "start_date": start.strftime("%Y-%m-%d"),
             "end_date": end.strftime("%Y-%m-%d"),
             "daily": "precipitation_sum", "timezone": "auto",
-        }, timeout=180,
+        }, timeout=60,
     )
     return pd.DataFrame({
         "date": pd.to_datetime(data["daily"]["time"]),
@@ -140,26 +140,27 @@ def get_river_discharge(lat, lon, past_days=30, forecast_days=7):
         {
             "latitude": lat, "longitude": lon, "daily": "river_discharge",
             "past_days": past_days, "forecast_days": forecast_days, "timezone": "auto",
-        }, timeout=60,
+        }, timeout=20,
     )
 
 # ============================================================
-# SOIL TEXTURE
+# SOIL TEXTURE (Aggressive timeout for speed)
 # ============================================================
 @st.cache_data(ttl=3600)
 def get_soil_texture(lat, lon):
-    result = {}
-    for prop in ["clay", "sand", "silt"]:
-        try:
-            d = _retry_get(
-                "https://rest.isric.org/soilgrids/v2.0/properties/query",
-                {"lat": lat, "lon": lon, "property": prop, "depth": "0-30cm", "value": "mean"},
-                timeout=10, attempts=1,
-            )
-            v = d["properties"]["layers"][0]["depths"][0]["values"]["mean"]
-            result[prop] = round(v / 10, 1)
-        except Exception:
-            result[prop] = None
+    result = {"clay": None, "sand": None, "silt": None}
+    try:
+        # Only fetch clay (the most important for water retention)
+        # Timeout aggressively after 3 seconds.
+        d = _retry_get(
+            "https://rest.isric.org/soilgrids/v2.0/properties/query",
+            {"lat": lat, "lon": lon, "property": "clay", "depth": "0-30cm", "value": "mean"},
+            timeout=3, attempts=1, 
+        )
+        v = d["properties"]["layers"][0]["depths"][0]["values"]["mean"]
+        result["clay"] = round(v / 10, 1)
+    except Exception:
+        pass # If it fails or times out, just return None and move on instantly
     return result
 
 # ============================================================
@@ -168,7 +169,7 @@ def get_soil_texture(lat, lon):
 @st.cache_data(ttl=3600)
 def get_elevation_slope(lat, lon):
     def elev_at(la, lo):
-        d = _retry_get("https://api.open-meteo.com/v1/elevation", {"latitude": la, "longitude": lo}, timeout=30, attempts=2)
+        d = _retry_get("https://api.open-meteo.com/v1/elevation", {"latitude": la, "longitude": lo}, timeout=10, attempts=1)
         return d["elevation"][0]
 
     dlat = 0.0045
@@ -193,7 +194,7 @@ def get_elevation_slope(lat, lon):
 @st.cache_data(ttl=3600)
 def get_lithology(lat, lon):
     try:
-        data = _retry_get("https://macrostrat.org/api/v2/units", {"lat": lat, "lng": lon, "format": "json"}, timeout=30, attempts=2)
+        data = _retry_get("https://macrostrat.org/api/v2/units", {"lat": lat, "lng": lon, "format": "json"}, timeout=10, attempts=1)
         units = data.get("data", [])
         if not units:
             return {"lithology": "Unknown", "unit_name": None, "susceptibility": 2.0, "source": "Macrostrat (no data)"}
@@ -225,7 +226,7 @@ def get_convective_forecast(lat, lon):
             "latitude": lat, "longitude": lon,
             "hourly": "precipitation,cape,lifted_index,dewpoint_2m,temperature_2m,relative_humidity_2m",
             "timezone": "auto", "forecast_days": 7,
-        }, timeout=60,
+        }, timeout=20,
     )
 
 # ============================================================
@@ -241,7 +242,7 @@ def _get_open_meteo_rainfall(lat, lon, years=30):
     data = _retry_get(
         "https://archive-api.open-meteo.com/v1/archive",
         {"latitude": lat, "longitude": lon, "start_date": start.strftime("%Y-%m-%d"), "end_date": end.strftime("%Y-%m-%d"), "daily": "precipitation_sum", "timezone": "auto"},
-        timeout=180,
+        timeout=60,
     )
     return pd.DataFrame({"date": pd.to_datetime(data["daily"]["time"]), "P": data["daily"]["precipitation_sum"]}).dropna()
 
