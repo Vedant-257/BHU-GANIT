@@ -23,7 +23,7 @@ st.markdown(f"""
 <div class="hero-bg">
     <div class="hero-brand">
         <span class="logo">🌍</span>
-        <span class="name">EnvPredict</span>
+        <span class="name">BHU-GANIT</span>
     </div>
     <div class="hero-subtitle">
         Smart advisory for farmers and environmental prediction — anywhere in the world.
