@@ -2,14 +2,10 @@
 
 import base64
 from pathlib import Path
-
 import streamlit as st
-
 from shared.constants import LEVEL_COLORS
 
-
 _ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
-
 
 def img_b64(filename):
     """Load an image from assets/ and return a base64 data URL."""
@@ -19,7 +15,6 @@ def img_b64(filename):
     with open(path, "rb") as f:
         data = base64.b64encode(f.read()).decode()
     return f"data:image/jpeg;base64,{data}"
-
 
 def inject_css():
     st.markdown("""
@@ -36,16 +31,14 @@ def inject_css():
     h3 { font-weight: 600 !important; color: #1a1a1a !important; }
 
     /* ---------- Safely hide Streamlit default UI ---------- */
-    #MainMenu { visibility: hidden; } /* Hides the three dots menu */
-    footer { visibility: hidden; } /* Hides "Made with Streamlit" footer */
-    
-    /* Hide ONLY the Deploy button and GitHub icon. DO NOT hide the whole toolbar. */
+    #MainMenu { visibility: hidden; }
+    footer { visibility: hidden; }
     .stDeployButton { display: none !important; }
     [data-testid="baseButton-headerNoPadding"] { display: none !important; } 
 
     /* Glassmorphism Navigation Bar */
     header[data-testid="stHeader"] {
-        background: rgba(250, 248, 243, 0.75) !important; /* Semi-transparent cream */
+        background: rgba(250, 248, 243, 0.75) !important;
         backdrop-filter: blur(12px) !important;
         -webkit-backdrop-filter: blur(12px) !important;
         box-shadow: 0 1px 4px rgba(0,0,0,0.05) !important;
@@ -53,7 +46,6 @@ def inject_css():
         z-index: 999990 !important;
     }
 
-    /* Force the sidebar toggle to be visible on PC and Mobile */
     [data-testid="stSidebarCollapsedControl"] {
         visibility: visible !important;
         display: block !important;
@@ -209,27 +201,20 @@ def inject_css():
 
     /* ---------- Mobile Responsiveness ---------- */
     @media (max-width: 768px) {
-        /* Push content down so the hamburger menu doesn't overlap */
         .block-container { padding-top: 4.5rem !important; }
-        
         .hero-bg { padding: 32px 24px 28px 24px !important; min-height: auto !important; border-radius: 16px !important; }
         .hero-brand .name { font-size: 24px !important; }
         .hero-subtitle { font-size: 17px !important; margin-bottom: 22px !important; }
         .get-started-box { padding: 20px 22px !important; }
         .get-started-box h3 { font-size: 18px !important; }
-
         .mod-card { min-height: 160px !important; padding: 20px 20px 70px 20px !important; }
         .mod-card .mod-title { font-size: 17px !important; }
         .mod-card .mod-desc { font-size: 12.5px !important; }
-
         .module-header { padding: 26px 24px !important; border-radius: 14px !important; }
-
         div[data-testid="stMetric"] { padding: 12px 16px !important; }
         div[data-testid="stMetricValue"] { font-size: 18px !important; }
-
         .page-title { font-size: 26px !important; }
         .page-subtitle { font-size: 14px !important; }
-
         .dash-header { padding: 22px 24px !important; border-radius: 16px !important; }
         .dash-header h2 { font-size: 24px !important; }
         .dash-header .brand-name { font-size: 20px !important; }
@@ -237,13 +222,11 @@ def inject_css():
     </style>
     """, unsafe_allow_html=True)
 
-
 def page_header(title, subtitle=""):
     st.markdown(f"""
     <div class="page-title">{title}</div>
     <div class="page-subtitle">{subtitle}</div>
     """, unsafe_allow_html=True)
-
 
 def module_header(icon, title, subtitle, gradient="green"):
     gradients = {
@@ -277,7 +260,6 @@ def module_header(icon, title, subtitle, gradient="green"):
     </div>
     """, unsafe_allow_html=True)
 
-
 def module_page_bg(bg_image="crop.jpg"):
     b64 = img_b64(bg_image)
     if not b64:
@@ -291,7 +273,6 @@ def module_page_bg(bg_image="crop.jpg"):
     </style>
     """, unsafe_allow_html=True)
 
-
 def form_card_css():
     st.markdown("""
     <style>
@@ -304,7 +285,6 @@ def form_card_css():
     div[data-testid="stVerticalBlockBorderWrapper"] [data-baseweb="select"] > div { background: #ffffff !important; }
     </style>
     """, unsafe_allow_html=True)
-
 
 def render_risk_card(result):
     color = LEVEL_COLORS.get(result["level"], "#616161")
@@ -327,14 +307,17 @@ def render_risk_card(result):
         if result.get("reasons"):
             st.caption(result["reasons"][0])
 
-
 def render_performance_card(result, status_map=None):
+    """Renders the dashboard cards. Safely falls back to standard st.error if a module fails."""
+    # Catch Errors Safely (Prevents raw HTML bugs)
+    if result.get("level") == "ERROR":
+        st.error(f"**{result['module']} Failed:** {result.get('reasons', ['Unknown error'])[0]}")
+        return
+
     score = result.get("score", 0)
     level = result.get("level", "")
 
-    if level == "ERROR":
-        badge_bg, badge_text, badge_icon = "#616161", "Error", "⚠"
-    elif score >= 70:
+    if score >= 70:
         badge_bg, badge_text, badge_icon = "#c62828", "Extreme Risk", "✕"
     elif score >= 45:
         badge_bg, badge_text, badge_icon = "#ef6c00", "High Risk", "!"
@@ -356,36 +339,28 @@ def render_performance_card(result, status_map=None):
     metrics = list(result.get("metrics", {}).items())[:2]
     metric_html = ""
     for k, v in metrics:
+        # Clean strings to prevent HTML breakage
+        safe_k = str(k).replace('"', '')
+        safe_v = str(v).replace('"', '')
         metric_html += (
             f"<div style='display:flex; align-items:center; gap:10px; "
             f"margin-bottom:8px; font-size:14px; color:#1a1a1a;'>"
-            f"<span style='color:#1e6f5c; font-weight:600;'>{k}:</span>"
-            f"<span style='color:#444;'>{v}</span></div>"
+            f"<span style='color:#1e6f5c; font-weight:600;'>{safe_k}:</span>"
+            f"<span style='color:#444;'>{safe_v}</span></div>"
         )
 
+    # Simplified HTML structure prevents rendering crashes
     st.markdown(f"""
-    <div style="
-        background: linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(255,255,255,0.88) 100%);
-        border-radius: 16px; padding: 22px 22px 0 22px;
-        box-shadow: 0 8px 24px rgba(0,0,0,0.12); backdrop-filter: blur(12px);
-        height: 100%; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
-    ">
+    <div style="background: white; border-radius: 16px; padding: 22px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); height: 100%; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; margin-bottom: 12px;">
         <div>
             <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
                 <span style="font-size:22px;">{result['icon']}</span>
-                <span style="font-size:16px; font-weight:700; color:#1a1a1a; letter-spacing:-0.01em;">{result['module']}</span>
+                <span style="font-size:16px; font-weight:700; color:#1a1a1a;">{result['module']}</span>
             </div>
             {metric_html}
         </div>
-        <div style="
-            background: {badge_bg}; color: #ffffff; padding: 10px 16px; margin: 12px -22px 0 -22px;
-            display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; border-radius: 0 0 16px 16px;
-        ">
-            <span style="
-                display: inline-flex; align-items: center; justify-content: center;
-                width: 22px; height: 22px; background: rgba(255,255,255,0.25);
-                border-radius: 50%; font-size: 12px; font-weight: 700;
-            ">{badge_icon}</span>
+        <div style="background: {badge_bg}; color: white; padding: 10px 16px; margin: 12px -22px -22px -22px; display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; border-radius: 0 0 16px 16px;">
+            <span style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; background: rgba(255,255,255,0.25); border-radius: 50%; font-size: 12px; font-weight: 700;">{badge_icon}</span>
             {badge_text}
         </div>
     </div>
