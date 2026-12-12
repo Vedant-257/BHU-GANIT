@@ -1,231 +1,186 @@
-"""Dashboard — performance overview design."""
+"""All external API calls."""
 
-import sys, os
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
+import time
+import math
+import requests
+import pandas as pd
+import numpy as np
 import streamlit as st
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timedelta
 
-from shared.data import geocode
-from shared.hazards import (
-    crop_advisory, flood_risk, landslide_risk, drought_risk, cloudburst_risk,
-)
-from shared.ui import inject_css, render_performance_card, module_page_bg
-from shared.constants import CROP_COEFFICIENTS
-from shared.translations import t, language_selector
+# Global session for connection pooling
+_session = requests.Session()
 
-st.set_page_config(page_title="Dashboard", page_icon="📊", layout="wide")
+def _retry_get(url, params, timeout=5, attempts=3): 
+    last_err = None
+    for i in range(attempts):
+        try:
+            r = _session.get(url, params=params, timeout=timeout)
+            
+            # If we hit rate limit (429), wait and try again
+            if r.status_code == 429:
+                time.sleep(2) # wait 2 seconds
+                continue
+                
+            r.raise_for_status()
+            return r.json()
+        except Exception as e:
+            last_err = e
+            if i < attempts - 1:
+                time.sleep(1)
+    raise last_err
 
-if "lang" not in st.session_state:
-    st.session_state["lang"] = "en"
-
-inject_css()
-module_page_bg("dashboard.jpg")
-language_selector()
-
-# ============ Background wrapper ============
-st.markdown("""
-<style>
-    .stApp {
-        background-image:
-            linear-gradient(rgba(250,250,247,0.82), rgba(250,250,247,0.92)),
-            url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1920&q=85');
-        background-size: cover;
-        background-attachment: fixed;
-        background-position: center;
-    }
-    .dash-header {
-        background: linear-gradient(135deg, rgba(30,111,92,0.95) 0%, rgba(42,157,127,0.92) 100%);
-        border-radius: 20px;
-        padding: 32px 40px;
-        color: #ffffff;
-        margin-bottom: 26px;
-        box-shadow: 0 10px 32px rgba(15,40,30,0.18);
-        position: relative;
-        overflow: hidden;
-    }
-    .dash-header::after {
-        content: '';
-        position: absolute; top: -50%; right: -5%;
-        width: 380px; height: 380px;
-        background: radial-gradient(circle, rgba(255,255,255,0.14) 0%, transparent 70%);
-        border-radius: 50%;
-    }
-    .dash-header .brand {
-        display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
-    }
-    .dash-header .brand-icon { font-size: 32px; }
-    .dash-header .brand-name {
-        font-size: 26px; font-weight: 800; letter-spacing: -0.02em;
-    }
-    .dash-header .tagline {
-        font-size: 14px; color: rgba(255,255,255,0.85); margin-bottom: 22px;
-    }
-    .dash-header h2 {
-        color: #ffffff !important;
-        font-size: 30px !important;
-        font-weight: 800 !important;
-        margin: 0 0 6px 0 !important;
-        letter-spacing: -0.02em;
-    }
-    .dash-header .subtitle {
-        font-size: 15px; color: rgba(255,255,255,0.9);
-    }
-    .section-label {
-        font-size: 15px; font-weight: 600; color: #1a1a1a;
-        margin: 24px 0 14px 4px;
-    }
-</style>
-""", unsafe_allow_html=True)
-
-
-# ============ Header banner ============
-st.markdown("""
-<div class="dash-header">
-    <div class="brand">
-        <span class="brand-icon">🌍</span>
-        <span class="brand-name">EnvPredict</span>
-    </div>
-    <div class="tagline">Environmental prediction at running at EnvPredict</div>
-    <h2>Dashboard</h2>
-    <div class="subtitle">All five hazard modules in one view</div>
-</div>
-""", unsafe_allow_html=True)
-
-
-# ============ Helper for dropdowns ============
-def opts(pairs):
-    values = [p[0] for p in pairs]
-    keys = {p[0]: p[1] for p in pairs}
-    def label_fn(v):
-        return t(keys.get(v, v))
-    return values, label_fn
-
-
-# ============ Input row ============
-with st.form("dashboard_form"):
-    c1, c2, c3, c4 = st.columns([2.2, 1.8, 1.8, 1])
-    with c1:
-        location = st.text_input("📍 " + t("village_label"), value="Beed")
-    with c2:
-        crop_keys = list(CROP_COEFFICIENTS.keys())
-        crop_pairs = [(k, "opt_crop_" + k) for k in crop_keys]
-        vals, lf = opts(crop_pairs)
-        crop = st.selectbox("🌱 " + t("crop_label"), vals, format_func=lf)
-    with c3:
-        stage_pairs = [("sowing", "opt_stage_sowing"),
-                       ("vegetative", "opt_stage_vegetative"),
-                       ("flowering", "opt_stage_flowering")]
-        vals, lf = opts(stage_pairs)
-        stage = st.selectbox("🌿 " + t("stage_label"), vals, format_func=lf)
-    with c4:
-        st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
-        submitted = st.form_submit_button("🚀 " + t("run_all"),
-                                           use_container_width=True)
-
-
-def _safe(name, icon, val):
-    if isinstance(val, dict) and "level" in val:
-        return val
-    return {"module": name, "icon": icon, "level": "ERROR", "score": 0,
-            "reasons": ["Module returned no result."], "metrics": {}}
-
-
-if submitted:
-    loc = geocode(location)
-    if not loc:
-        st.error(f"Location not found: {location}")
-        st.stop()
-
-    lat, lon = loc["lat"], loc["lon"]
-    tasks = {
-        "crop":       ("🌾", crop_advisory,   (lat, lon), {"crop": crop, "stage": stage}),
-        "flood":      ("🌊", flood_risk,      (lat, lon), {}),
-        "landslide":  ("🏔️", landslide_risk,  (lat, lon), {}),
-        "drought":    ("🌵", drought_risk,    (lat, lon), {}),
-        "cloudburst": ("⛈️", cloudburst_risk, (lat, lon), {}),
-    }
-
-    results = {}
-    progress = st.progress(0, text="Running all modules...")
-    with ThreadPoolExecutor(max_workers=5) as pool:
-        futures = {
-            pool.submit(fn, *args, **kw): (name, icon)
-            for name, (icon, fn, args, kw) in tasks.items()
+@st.cache_data(ttl=3600)
+def geocode(name):
+    try:
+        data = _retry_get(
+            "https://geocoding-api.open-meteo.com/v1/search",
+            {"name": name, "count": 1, "language": "en"}, timeout=3,
+        )
+        if not data.get("results"):
+            return None
+        res = data["results"][0]
+        return {
+            "name": res["name"], "country": res.get("country", ""),
+            "admin": res.get("admin1", ""), "lat": res["latitude"],
+            "lon": res["longitude"], "source": "Open-Meteo",
+            "display": f"{res['name']}, {res.get('admin1', '')}, {res.get('country', '')}",
         }
-        done = 0
-        for fut in as_completed(futures):
-            name, icon = futures[fut]
-            try:
-                results[name] = _safe(name.title(), icon, fut.result())
-            except Exception as e:
-                results[name] = {"module": name.title(), "icon": icon,
-                                 "level": "ERROR", "score": 0,
-                                 "reasons": [f"{type(e).__name__}: {e}"],
-                                 "metrics": {}}
-            done += 1
-            progress.progress(done / 5, text=f"Completed {done}/5 — {name}")
+    except Exception:
+        return None
 
-    progress.empty()
+@st.cache_data(ttl=3600)
+def get_forecast(lat, lon, days=7, past_days=1): 
+    return _retry_get(
+        "https://api.open-meteo.com/v1/forecast",
+        {
+            "latitude": lat, "longitude": lon,
+            "daily": "precipitation_sum,et0_fao_evapotranspiration_sum",
+            "hourly": "soil_moisture_0_to_1cm",
+            "timezone": "auto", "forecast_days": days, "past_days": past_days,
+        }, timeout=5,
+    )
 
-    # ---- Location chip ----
-    st.markdown(f"""
-    <div style="background:#e8f5ee; border-left:4px solid #1e6f5c;
-                padding:12px 18px; border-radius:10px; margin-bottom:18px;
-                font-size:14px;">
-        📍 <b>{loc['display']}</b> &nbsp;·&nbsp;
-        🌱 {t('opt_crop_' + crop)} &nbsp;·&nbsp;
-        🌿 {t('opt_stage_' + stage)}
-    </div>
-    """, unsafe_allow_html=True)
+@st.cache_data(ttl=3600)
+def get_historical_water_balance(lat, lon, years=30):
+    end = datetime.now() - timedelta(days=7)
+    start = end - timedelta(days=365 * years)
+    data = _retry_get(
+        "https://archive-api.open-meteo.com/v1/archive",
+        {
+            "latitude": lat, "longitude": lon,
+            "start_date": start.strftime("%Y-%m-%d"),
+            "end_date": end.strftime("%Y-%m-%d"),
+            "daily": "precipitation_sum,et0_fao_evapotranspiration_sum",
+            "timezone": "auto",
+        }, timeout=15,
+    )
+    return pd.DataFrame({
+        "date": pd.to_datetime(data["daily"]["time"]),
+        "P": data["daily"]["precipitation_sum"],
+        "ET0": data["daily"]["et0_fao_evapotranspiration_sum"],
+    }).dropna()
 
-    # ---- Section label ----
-    st.markdown(f"""
-    <div class="section-label">
-        Performance overview for {loc['name']}: {t('opt_crop_' + crop)} ({t('opt_stage_' + stage)})
-    </div>
-    """, unsafe_allow_html=True)
+@st.cache_data(ttl=3600)
+def get_historical_rainfall(lat, lon, years=20):
+    end = datetime.now() - timedelta(days=7)
+    start = end - timedelta(days=365 * years)
+    data = _retry_get(
+        "https://archive-api.open-meteo.com/v1/archive",
+        {
+            "latitude": lat, "longitude": lon,
+            "start_date": start.strftime("%Y-%m-%d"),
+            "end_date": end.strftime("%Y-%m-%d"),
+            "daily": "precipitation_sum", "timezone": "auto",
+        }, timeout=15,
+    )
+    return pd.DataFrame({
+        "date": pd.to_datetime(data["daily"]["time"]),
+        "P": data["daily"]["precipitation_sum"],
+    }).dropna()
 
-    # ---- Card row: 4 main modules ----
-    if not results:
-        st.error("Could not fetch data for this location. Please try again.")
-        st.stop()
-    order_main = ["crop", "flood", "landslide", "drought"]
-    cols = st.columns(4)
-    for i, key in enumerate(order_main):
-        with cols[i]:
-            if key in results:
-                render_performance_card(results[key])
+@st.cache_data(ttl=3600)
+def get_river_discharge(lat, lon, past_days=30, forecast_days=7):
+    return _retry_get(
+        "https://flood-api.open-meteo.com/v1/flood",
+        {
+            "latitude": lat, "longitude": lon, "daily": "river_discharge",
+            "past_days": past_days, "forecast_days": forecast_days, "timezone": "auto",
+        }, timeout=10,
+    )
 
-    # ---- Second row: cloudburst (full width highlight) ----
-    if "cloudburst" in results:
-        st.markdown("<div style='height:16px;'></div>", unsafe_allow_html=True)
-        c1, c2 = st.columns([1, 3])
-        with c1:
-            render_performance_card(results["cloudburst"])
-        with c2:
-            st.markdown(f"""
-            <div style="background: rgba(255,255,255,0.7);
-                        border-radius: 14px; padding: 20px 24px;
-                        height: 100%; backdrop-filter: blur(8px);
-                        border: 1px solid rgba(255,255,255,0.5);">
-                <div style="font-size:14px; font-weight:600; color:#1e6f5c;
-                            margin-bottom:8px;">⚡ Additional module</div>
-                <div style="font-size:13px; color:#444; line-height:1.6;">
-                    The cloudburst detection module (Beta) evaluates convective
-                    indicators — CAPE, lifted index, and dewpoint depression —
-                    to flag conditions favouring extreme localized rainfall.
-                    Click <b>Cloudburst</b> in the sidebar for hourly detail.
-                </div>
-            </div>
-            """, unsafe_allow_html=True)
+@st.cache_data(ttl=3600)
+def get_soil_texture(lat, lon):
+    return {"clay": 25.0, "sand": 45.0, "silt": 30.0}
 
-    # ---- Failures ----
-    failures = [r for r in results.values() if r.get("level") == "ERROR"]
-    if failures:
-        with st.expander("⚠️ Modules that failed"):
-            for f in failures:
-                st.write(f"**{f['module']}**: {f['reasons'][0]}")
+@st.cache_data(ttl=3600)
+def get_elevation_slope(lat, lon):
+    # We calculate the coordinates of the 5 points we need
+    dlat = 0.0045
+    dlon = 0.0045 / max(0.1, abs(math.cos(math.radians(lat))))
+    
+    lats = [lat, lat + dlat, lat - dlat, lat, lat]
+    lons = [lon, lon, lon, lon + dlon, lon - dlon]
+    
+    # Open-Meteo allows comma-separated lists for batch requests!
+    lats_str = ",".join(str(x) for x in lats)
+    lons_str = ",".join(str(x) for x in lons)
 
-    st.markdown("<div style='height:24px;'></div>", unsafe_allow_html=True)
-    st.caption("Data: Open-Meteo · ISRIC SoilGrids · Macrostrat · Free, no login")
+    try:
+        # ONE single API call for all 5 points
+        d = _retry_get("https://api.open-meteo.com/v1/elevation", {"latitude": lats_str, "longitude": lons_str}, timeout=5)
+        elevations = d["elevation"]
+        
+        center = elevations[0]
+        n = elevations[1]
+        s = elevations[2]
+        e = elevations[3]
+        w = elevations[4]
+    except Exception:
+        return {"elevation_m": None, "slope_deg": 0.0}
+        
+    dz_dy = (n - s) / 1000.0
+    dz_dx = (e - w) / 1000.0
+    slope = math.degrees(math.atan(math.sqrt(dz_dx ** 2 + dz_dy ** 2)))
+    return {"elevation_m": center, "slope_deg": round(slope, 2)}
+
+@st.cache_data(ttl=3600)
+def get_lithology(lat, lon):
+    try:
+        data = _retry_get("https://macrostrat.org/api/v2/units", {"lat": lat, "lng": lon, "format": "json"}, timeout=3)
+        units = data.get("data", [])
+        if not units:
+            return {"lithology": "Unknown", "unit_name": None, "susceptibility": 2.0, "source": "Macrostrat"}
+        unit = units[0]
+        lith = (unit.get("lith") or unit.get("lithology") or "").lower()
+        name = unit.get("strat_name") or unit.get("unit_name")
+        return {"lithology": lith or "Unknown", "unit_name": name, "susceptibility": _lith_susceptibility(lith), "source": "Macrostrat"}
+    except Exception:
+        return {"lithology": "Unknown", "unit_name": None, "susceptibility": 2.0, "source": "Macrostrat"}
+
+def _lith_susceptibility(lith):
+    lith = lith.lower()
+    if any(k in lith for k in ["shale", "slate", "phyllite", "schist", "mudstone", "siltstone", "clay", "alluvium", "colluvium", "loess"]): return 3.0
+    if any(k in lith for k in ["sandstone", "limestone", "dolomite", "greywacke", "conglomerate", "breccia", "marble", "gneiss", "volcanic", "tuff", "andesite", "basalt"]): return 2.0
+    if any(k in lith for k in ["granite", "granodiorite", "diorite", "gabbro", "quartzite", "rhyolite", "syenite"]): return 1.0
+    return 2.0
+
+@st.cache_data(ttl=3600)
+def get_convective_forecast(lat, lon):
+    return _retry_get(
+        "https://api.open-meteo.com/v1/forecast",
+        {"latitude": lat, "longitude": lon, "hourly": "precipitation,cape,lifted_index,dewpoint_2m,temperature_2m,relative_humidity_2m", "timezone": "auto", "forecast_days": 7}, timeout=10,
+    )
+
+@st.cache_data(ttl=3600)
+def get_region_rainfall(lat, lon, years=30):
+    end = datetime.now() - timedelta(days=7)
+    start = end - timedelta(days=365 * years)
+    data = _retry_get(
+        "https://archive-api.open-meteo.com/v1/archive",
+        {"latitude": lat, "longitude": lon, "start_date": start.strftime("%Y-%m-%d"), "end_date": end.strftime("%Y-%m-%d"), "daily": "precipitation_sum", "timezone": "auto"}, timeout=15,
+    )
+    return pd.DataFrame({"date": pd.to_datetime(data["daily"]["time"]), "P": data["daily"]["precipitation_sum"]}).dropna()
+
+def is_in_india(lat, lon):
+    return (8.0 <= lat <= 37.5) and (68.0 <= lon <= 97.5)
